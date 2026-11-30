@@ -571,11 +571,68 @@ function forgetRecordings() {
 const AI_CHECK_URL = "api/check-speech";
 const aiCheckAvailable = () => !/github\.io$/.test(location.hostname); // GitHub Pages에는 서버 함수가 없다
 
+// 16비트 PCM WAV 파일 바이트를 만든다 (samples: -1~1 Float32Array, 모노)
+function encodeWav16(samples, sampleRate) {
+  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const text = (at, str) => { for (let i = 0; i < str.length; i++) view.setUint8(at + i, str.charCodeAt(i)); };
+  text(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); text(8, "WAVE");
+  text(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, "data"); view.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) {
+    const v = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+  }
+  return new Uint8Array(view.buffer);
+}
+
+// 여러 채널을 섞어 모노로 만들고 16kHz로 줄인다(받아쓰기 엔진이 쓰는 형식). 가장 큰 소리 크기(peak)도 함께 돌려준다
+function toMono16k(channels, sampleRate) {
+  const length = channels[0].length;
+  const ratio = sampleRate / 16000;
+  const out = new Float32Array(Math.floor(length / ratio));
+  let peak = 0;
+  for (let i = 0; i < out.length; i++) {
+    const pos = i * ratio, j = Math.floor(pos), frac = pos - j;
+    let v = 0;
+    for (const ch of channels) v += (ch[j] + ((ch[j + 1] ?? ch[j]) - ch[j]) * frac) / channels.length;
+    out[i] = v;
+    peak = Math.max(peak, Math.abs(v));
+  }
+  return { samples: out, peak };
+}
+
+// 사파리(아이폰·맥) 녹음 파일은 서버 받아쓰기에서 무음으로 읽혀 0점이 났다(2026-11-30, 'AI가 들은 말: ترجمة نانسي قنقر').
+// 그래서 보내기 전에 기기에서 16kHz 모노 WAV로 바꾼다. 브라우저가 재생할 수 있는 녹음이면 바꿀 수 있다.
+// 바꾸지 못하면 null을 돌려주고, 원래 파일을 그대로 보낸다.
+async function speechAsWav(blob) {
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) return null;
+  const context = new Context();
+  try {
+    const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+    const channels = Array.from({ length: decoded.numberOfChannels }, (_, c) => decoded.getChannelData(c));
+    const { samples, peak } = toMono16k(channels, decoded.sampleRate);
+    return { blob: new Blob([encodeWav16(samples, 16000)], { type: "audio/wav" }), peak };
+  } catch {
+    return null;
+  } finally {
+    context.close?.().catch?.(() => {});
+  }
+}
+
+const SILENT_PEAK = 0.003; // 이보다 작으면 목소리가 안 담긴 것으로 본다(원어민 음성을 40dB 줄여도 0.005 이상)
+
 async function checkSpeech(s, d) {
-  const blob = lesson.recordingBlobs?.[s.id];
-  if (!blob) return { error: "먼저 녹음해 주세요." };
+  const recorded = lesson.recordingBlobs?.[s.id];
+  if (!recorded) return { error: "먼저 녹음해 주세요." };
+  const wav = await speechAsWav(recorded);
+  if (wav && wav.peak < SILENT_PEAK) {
+    return { error: "목소리가 거의 녹음되지 않았어요. 휴대폰을 입 가까이 대고 다시 녹음해 주세요.", hint: "마이크 권한과 입력 장치(이어폰·외장 마이크)를 확인해 주세요." };
+  }
   const form = new FormData();
-  form.append("audio", blob, "speech");
+  if (wav) form.append("audio", wav.blob, "speech.wav");
+  else form.append("audio", recorded, "speech");
   form.append("id", s.id);
   form.append("dialect", d);
   try {
