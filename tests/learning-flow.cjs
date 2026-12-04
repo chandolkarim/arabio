@@ -33,4 +33,28 @@ assert.equal(run('progress().xp'),30,'starting or abandoning a lesson must not s
 run('lesson.ratings={"001":true,"002":false,"003":true}; finishLesson();');
 assert.equal(run('progress().completedDays.length'),1,'repeat must not duplicate completion');
 assert.equal(run('progress().srs["001"].due === today(3)'),true,'remembered expressions advance in SRS');
-console.log('PASS: phase order, review order, transition guard, atomic completion, repeat progress and SRS scheduling');
+// 듣기 문제: 고른 나라 방언 음성으로 듣고, 틀린 보기에 오늘 배운 대화의 뜻이 나오지 않는다 (2026-12-04 검토 1·2번)
+for (const dialect of ['egypt','jordan','gulf']) {
+  run(`state.dialect='${dialect}'; startLesson(1); var asked=null, spoken=[]; quiz=(o)=>{asked=o}; speak=(s,v,side)=>spoken.push(v+':'+side);`);
+  for (let i = 0; i < 3; i++) {
+    timers.length = 0;
+    run(`stepMeaning(lesson.list[${i}])`);
+    timers.forEach(fn => fn());
+    const asked = run('asked');
+    assert.match(asked.kicker, /듣기/, 'dialect audio exists, so it is a listening question');
+    assert.equal(asked.teacher, 'ammiya');
+    assert.ok(asked.prompt.includes(`data-variant="${dialect}"`), 'replay button plays the dialect');
+    assert.equal(asked.wrong.length, 2);
+    const todays = run('lesson.list.map(s=>s.ko[s.blankSide])');
+    for (const w of asked.wrong) assert.ok(!todays.includes(w), `decoy "${w}" must not be a meaning from today`);
+  }
+  const expected = [0, 1, 2].map(i => `${dialect}:${run(`lesson.list[${i}].blankSide`)}`);
+  assert.equal(run('spoken.join(",")'), expected.join(','), 'auto-play uses the dialect audio');
+}
+// 100일 전부: 틀린 보기에 그날 대화의 뜻이 섞이지 않는다
+for (let day = 1; day <= 100; day++) {
+  run(`startLesson(${day})`);
+  const bad = run(`lesson.list.flatMap(s => meaningDecoys(s).filter(w => lesson.list.some(t => t.ko[t.blankSide] === w)))`);
+  assert.equal(bad.length, 0, `day ${day}`);
+}
+console.log('PASS: phase order, review order, transition guard, atomic completion, repeat progress and SRS scheduling, dialect listening and decoys');

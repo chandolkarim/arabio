@@ -837,15 +837,15 @@ function screenHome() {
   const u = unitOfDay(now), country = state.dialect, due = dueReviews().length;
   show(`
     <div class="world-scene" aria-hidden="true"><img src="assets/landmarks/${country}.jpg" alt="" width="960" height="${LANDMARKS[country].h}"></div>
-    <header class="world-masthead"><span class="${p.history[today()] ? "" : "cold"}" aria-label="연속 학습 ${streak()}일${p.history[today()] ? "" : ", 오늘은 아직 안 했어요"}">${ICON.flame} ${streak()}일</span><b>아라비오</b><span><span class="mast-heart" aria-label="하트 ${hearts().count}개">${ICON.heart} ${hearts().count}</span>${mastGoal()}</span></header>
+    <header class="world-masthead"><span class="${p.history[today()] ? "" : "cold"}" aria-label="연속 학습 ${streak()}일${p.history[today()] ? "" : ", 오늘은 아직 안 했어요"}">${ICON.flame} 연속 ${streak()}일</span><b>아라비오</b><span><span class="mast-heart" aria-label="하트 ${hearts().count}개">${ICON.heart} 하트 ${hearts().count}</span>${mastGoal()}</span></header>
     <section class="world-hero" aria-label="${LANDMARKS[country].place} 배경">
       <img src="assets/landmarks/${country}.jpg" alt="${LANDMARKS[country].alt}" width="960" height="${LANDMARKS[country].h}" fetchpriority="high">
-      <div class="world-title"><small>${LANDMARKS[country].tag}</small><div lang="ar" dir="rtl">${DIALECTS[country].ar}</div><p>${DIALECTS[country].name} 아랍어 <span>100일 · 300문장</span></p></div>
+      <div class="world-title"><small>${LANDMARKS[country].tag}</small><div lang="ar" dir="rtl">${DIALECTS[country].ar}</div><p>${DIALECTS[country].name} 아랍어 <span>100일 · 대화 300개</span></p></div>
     </section>
     <div class="world-panel">
       <div class="world-picker" role="group" aria-label="학습 나라 선택" style="--n:${Object.keys(DIALECTS).length};--i:${Object.keys(DIALECTS).indexOf(country)}">${Object.entries(DIALECTS).map(([key,d])=>`<button data-country="${key}" aria-pressed="${key === country}">${d.name}<span lang="ar">${d.ar}</span></button>`).join("")}</div>
     </div>
-    ${due ? `<button class="world-review" id="review">오늘 복습 · ${due}문장 ${ICON.arrow}</button>` : ""}
+    ${due ? `<button class="world-review" id="review">오늘 복습 · 대화 ${due}개 ${ICON.arrow}</button>` : ""}
     <div class="world-sticky"><section class="world-unit"><div><label for="unit-select" id="world-unit-no">UNIT ${String(u.unit).padStart(2,"0")}</label><h1 id="world-unit-name">${esc(u.name)}</h1></div><select id="unit-select" aria-label="학습 단원 선택">${DATA.units.map(unit=>`<option value="${unit.unit}" ${unit.unit===u.unit ? "selected" : ""}>UNIT ${unit.unit} · ${esc(unit.name)}</option>`).join("")}</select></section>
     <div class="world-progress" id="world-progress"></div></div>
     <section class="world-path" id="path" aria-label="단원 학습 경로"></section>
@@ -879,7 +879,7 @@ function screenHome() {
 // 홈 위쪽 오른편의 오늘 목표: 작은 고리와 '오늘 XP / 목표'. (2026-11-18 나라 선택 카드 안의 목표 줄을 빼고 이리로 옮김)
 function mastGoal() {
   const goal = dailyGoal(), xp = todayXp();
-  return `<span class="mast-goal ${xp >= goal ? "met" : ""}" aria-label="오늘 목표 ${xp} / ${goal} XP${xp >= goal ? ", 달성" : ""}">${goalRing(xp / goal, 18)}${xp}/${goal}</span>`;
+  return `<span class="mast-goal ${xp >= goal ? "met" : ""}" aria-label="오늘 목표 ${xp} / ${goal} XP${xp >= goal ? ", 달성" : ""}">${goalRing(xp / goal, 18)}오늘 ${xp}/${goal}</span>`;
 }
 
 // 길 옆 빈 자리에 선생님: 4번째 칸(왼쪽으로 치우침) 오른편에 꾸꾸, 6번째 칸(오른쪽) 왼편에 아꿍.
@@ -909,7 +909,7 @@ function renderPath(now, finished, selectedUnit) {
   const count=days.filter(day=>done.has(day)).length;
   document.getElementById("world-progress").innerHTML=`<span>${count} / ${days.length} 완료</span><div>${days.map(day=>`<i class="${done.has(day)?"done":""}"></i>`).join("")}</div>`;
   const nextUnit=DATA.units.find(u=>u.unit===unit.unit+1);
-  document.getElementById("world-next").innerHTML=nextUnit?`<div class="world-next">${HOME_ICON.chat}<div><small>다음 단원 · UNIT ${String(nextUnit.unit).padStart(2,"0")}</small><h2>${esc(nextUnit.name)}</h2></div>${HOME_ICON.lock}</div>`:`<div class="world-next"><div><small>100일 · 300문장</small><h2>${finished?"전체 학습 완료":"마지막 단원"}</h2></div></div>`;
+  document.getElementById("world-next").innerHTML=nextUnit?`<div class="world-next">${HOME_ICON.chat}<div><small>다음 단원 · UNIT ${String(nextUnit.unit).padStart(2,"0")}</small><h2>${esc(nextUnit.name)}</h2></div>${HOME_ICON.lock}</div>`:`<div class="world-next"><div><small>100일 · 대화 300개</small><h2>${finished?"전체 학습 완료":"마지막 단원"}</h2></div></div>`;
   box.querySelectorAll("[data-day]:not(:disabled)").forEach(button=>button.addEventListener("click",()=>{const day=Number(button.dataset.day);startLesson(day,sentencesOfDay(day),done.has(day)?"again":"lesson")}));
   document.getElementById("today-start")?.addEventListener("click",()=>startLesson(now));
   window.onscroll=null;
@@ -958,9 +958,9 @@ function screenNoHearts(day) {
     <section class="done-screen no-hearts">
       ${heartRow(h.count)}
       <h2 class="title in" style="--d:1">하트를 모두 썼어요</h2>
-      <p class="lead in" style="--d:2">이번 학습은 저장되지 않았어요. 헷갈린 문장을 한 번 더 연습하면 하트가 가득 채워져요.</p>
+      <p class="lead in" style="--d:2">이번 학습은 저장되지 않았어요. 헷갈린 대화를 한 번 더 연습하면 하트가 가득 채워져요.</p>
       ${teacher("ammiya", "sad", "괜찮아! 틀린 걸 한 번 더 보면 확실히 기억나.", "in")}
-      <button class="btn henna in" style="--d:3" id="heal">연습하고 하트 채우기 · ${list.length}문장 ${ICON.arrow}</button>
+      <button class="btn henna in" style="--d:3" id="heal">연습하고 하트 채우기 · 대화 ${list.length}개 ${ICON.arrow}</button>
       <button class="btn ghost in" style="--d:4" id="home">홈으로</button>
       ${h.refillAt ? `<p class="small muted in refill-wait" style="--d:5">기다리면 ${waitText(h.refillAt - Date.now())} 뒤에 하트 1개가 생겨요.</p>` : ""}
     </section>`, { tabs: false });
@@ -974,7 +974,7 @@ function screenHealed(day) {
       ${heartRow(MAX_HEARTS, true)}
       <h2 class="title in" style="--d:1">하트가 다시 가득 찼어요</h2>
       <div class="done-cats in" style="--d:2"><img src="assets/teachers/kkuku-celebrate.webp" alt="푸스하 선생님 꾸꾸가 축하해요" width="96" height="96"><img src="assets/teachers/akkung-celebrate.webp" alt="암미야 선생님 아꿍이 축하해요" width="96" height="96"></div>
-      <p class="lead in" style="--d:3">헷갈린 문장을 다시 익혔어요. 이제 이어서 학습해 볼까요?</p>
+      <p class="lead in" style="--d:3">헷갈린 대화를 다시 익혔어요. 이제 이어서 학습해 볼까요?</p>
       ${day ? `<button class="btn henna in" style="--d:4" id="resume">${day}일차 다시 시작 ${ICON.arrow}</button>` : ""}
       <button class="btn ${day ? "ghost" : "henna"} in" style="--d:5" id="home">홈으로</button>
     </section>`, { tabs: false });
@@ -991,8 +991,8 @@ function frame(inner) {
     <header class="lhead">
       <button class="icon" id="quit" aria-label="그만하기">${ICON.x}</button>
       <div class="prog"><i style="width:${(lessonPos() / total) * 100}%"></i></div>
-      ${costsHearts() ? `<span class="heart-chip ${hearts().count === 0 ? "empty" : ""}" id="hearts" role="img" aria-label="남은 하트 ${hearts().count}개">${ICON.heart}<b>${hearts().count}</b></span>` : ""}
-      <button class="speed-chip" id="speed" aria-label="음성 속도 바꾸기, 지금 ${rateLabel(state.audioRate || 1)}">${rateLabel(state.audioRate || 1)}</button>
+      ${costsHearts() ? `<span class="heart-chip ${hearts().count === 0 ? "empty" : ""}" id="hearts" role="img" aria-label="남은 하트 ${hearts().count}개">${ICON.heart}하트 <b>${hearts().count}</b></span>` : ""}
+      <button class="speed-chip" id="speed" aria-label="음성 속도 바꾸기, 지금 ${rateLabel(state.audioRate || 1)}">속도 ${rateLabel(state.audioRate || 1)}</button>
       <span class="stepno">${lessonPos() + 1} / ${total}</span>
     </header>
     <div class="lesson-stage"><span>${({0:"01 푸스하 · 대화 보기",3:"01 암미야 · 표현 비교",1:"02 연습하기",4:({ review: "복습", heal: "하트 채우기 연습" })[lesson.mode] || "02 연습하기",6:"03 말하기"})[lesson.queue[lesson.cursor].type]}</span><span>표현 ${lesson.index + 1} / ${lesson.list.length}</span></div>
@@ -1005,7 +1005,7 @@ function frame(inner) {
   document.getElementById("speed").addEventListener("click", (e) => {
     state.audioRate = RATES[(RATES.indexOf(state.audioRate || 1) + 1) % RATES.length];
     if (currentAudio) currentAudio.playbackRate = state.audioRate;
-    e.currentTarget.textContent = rateLabel(state.audioRate);
+    e.currentTarget.textContent = `속도 ${rateLabel(state.audioRate)}`;
     e.currentTarget.setAttribute("aria-label", `음성 속도 바꾸기, 지금 ${rateLabel(state.audioRate)}`);
     saveState();
   });
@@ -1044,12 +1044,15 @@ function dialogueLines(s, variant, korean = true, mark = false) {
   return ["A", "B"].map(side => `<div class="dialogue-line"><div class="speaker-line"><span>${side}</span>${playBtn(variant, side, "듣기")}</div>${ar(arText(s[variant][side], mark && side === s.blankSide ? s[variant].blank : ""))}${korean ? `<p class="dialogue-ko">${esc(s.ko[side])}</p>` : ""}</div>`).join("");
 }
 
+// 대화 속 밑줄 두 가지의 뜻(2026-12-04 검토: 설명이 없었음). 점선 = 단어(.w), 실선 = 여러 단어가 묶인 표현(.w.p)
+const UNDERLINE_KEY = `<p class="underline-key in" style="--d:3"><span class="k-word">점선</span>은 단어, <span class="k-phrase">실선</span>은 묶음 표현이에요. 누르면 뜻이 나와요.</p>`;
+
 function stepPreview(s) {
   frame(`<p class="label in">${esc(s.unitName)} · 푸스하</p>
     <h2 class="title in" style="--d:1">대화를 먼저 읽고 들어보세요</h2>
     ${teacher("fusha", "smile", lesson.index === 0 && lesson.mode === "lesson" ? "오늘은 푸스하로 아는 표현을 방언으로 바꿔 말하는 연습이에요. 먼저 푸스하로 읽고 들어 볼까요?" : "이번 대화도 먼저 푸스하로 읽고 들어 봐요.", "in")}
-    ${lesson.index === 0 ? `<p class="ko word-hint in" style="--d:1">모르는 아랍어 단어는 눌러 보세요. 뜻이 나와요.</p>` : ""}
     <div class="dialogue-preview in" style="--d:2">${dialogueLines(s, "fusha")}</div>
+    ${UNDERLINE_KEY}
     <button class="btn henna in" style="--d:3;margin-top:24px" id="go">${DIALECTS[state.dialect].name} 암미야 보기 ${ICON.arrow}</button>`);
   document.getElementById("go").addEventListener("click", next);
 }
@@ -1063,7 +1066,7 @@ function openSheet({ good, title, body, teacher: who, combo = 0, recovered = fal
   const line = who ? teacherLine(who, good, combo, recovered) : null;
   sh.innerHTML = `${line ? teacher(who, line.mood, line.text, `in-sheet react-${good ? "good" : "bad"}`) : ""}
     <div class="fb-head"><p class="t" id="feedback-title"><span class="fb-icon" aria-hidden="true">${good ? ICON.check : ICON.x}</span>${title}</p>${good && combo >= COMBO_AT ? `<span class="combo">${ICON.flame}${combo}연속 정답</span>` : ""}</div>
-    <div class="msg">${body}</div>${!good && costsHearts() && hearts().count === 0 ? `<p class="out-note">${ICON.heart}하트를 모두 썼어요. 틀린 문장을 연습하면 다시 채워져요.</p>` : ""}<button class="btn ${good ? "ok" : ""}" id="next">계속</button>`;
+    <div class="msg">${body}</div>${!good && costsHearts() && hearts().count === 0 ? `<p class="out-note">${ICON.heart}하트를 모두 썼어요. 틀린 대화를 연습하면 다시 채워져요.</p>` : ""}<button class="btn ${good ? "ok" : ""}" id="next">계속</button>`;
   document.body.appendChild(sh);
   requestAnimationFrame(() => requestAnimationFrame(() => sh.classList.add("up")));
   sh.querySelector("#next").addEventListener("click", next);
@@ -1110,24 +1113,37 @@ function quiz({ kicker, title, prompt, answer, wrong, arabic, glossOf, onRight, 
   }));
 }
 
+// 듣기 문제의 틀린 보기: 이번 레슨에 없는 대화의 뜻에서 2개 (같은 단원 먼저).
+// 예전 koWrong은 대부분 그날 다른 대화의 뜻이라, 세 번째 문제는 앞에서 본 보기를 지우면 풀렸다(2026-12-04 검토).
+function meaningDecoys(s, list = lesson?.list || [s]) {
+  const answer = s.ko[s.blankSide];
+  const inLesson = new Set(list.map((x) => x.id));
+  const pool = DATA.sentences.filter((x) => !inLesson.has(x.id) && x.ko[x.blankSide] !== answer);
+  const sameUnit = pool.filter((x) => x.unit === s.unit);
+  const meanings = [...new Set(shuffle(sameUnit.length >= 2 ? sameUnit : pool).map((x) => x.ko[x.blankSide]))];
+  return meanings.slice(0, 2);
+}
+
+// 연습의 듣기 문제는 고른 나라의 방언 음성으로 듣는다. 푸스하는 처음 '대화 보기'에서 이미 듣는다.
 function stepMeaning(s) {
+  const d = state.dialect;
   const side = s.blankSide;
-  const hasAudio = Boolean(s.fusha.audio[side]);
+  const hasAudio = Boolean(s[d].audio?.[side]);
   quiz({
-    kicker: hasAudio ? "푸스하 · 듣기" : "푸스하 · 읽기",
-    teacher: "fusha",
+    kicker: `${DIALECTS[d].name} · ${hasAudio ? "듣기" : "읽기"}`,
+    teacher: "ammiya",
     title: hasAudio ? "들리는 문장의 뜻은?" : "이 문장의 뜻은?",
-    prompt: hasAudio ? `<div class="listen in" style="--d:2">${playBtn("fusha", side, "다시 듣기")}</div>` : `${ar(esc(s.fusha[side]))}<p class="small muted">음성 준비 중 · 읽기 문제로 진행해요.</p>`,
+    prompt: hasAudio ? `<div class="listen in" style="--d:2">${playBtn(d, side, "다시 듣기")}</div>` : `${ar(esc(s[d][side]))}<p class="small muted">음성 준비 중 · 읽기 문제로 진행해요.</p>`,
     answer: s.ko[side],
-    wrong: s.koWrong,
+    wrong: meaningDecoys(s),
     arabic: false,
-    sheetBody: () => `${ar(esc(s.fusha[side]))}`,
+    sheetBody: () => `${ar(esc(s[d][side]))}`,
   });
   if (hasAudio) {
     const activeLesson = lesson;
     const cursor = lesson.cursor;
     setTimeout(() => {
-      if (lesson === activeLesson && lesson.cursor === cursor && document.getElementById("quit")) speak(s, "fusha", side);
+      if (lesson === activeLesson && lesson.cursor === cursor && document.getElementById("quit")) speak(s, d, side);
     }, 350);
   }
 }
@@ -1136,7 +1152,7 @@ function stepCompare(s) {
   const d = state.dialect;
   const others = Object.keys(DIALECTS).filter(k => k !== d);
   frame(`<p class="label in">푸스하 → ${DIALECTS[d].name}</p>
-    <h2 class="title in" style="--d:1">${esc(s.gloss[s[d].blank] || s.gloss[s.fusha.blank] || "핵심 표현")}</h2>
+    <h2 class="title in expr-title" style="--d:1"><span class="expr-mean">뜻</span>${esc(s.gloss[s[d].blank] || s.gloss[s.fusha.blank] || "핵심 표현")}</h2>
     ${teacher("ammiya", "smile", `${DIALECTS[d].name}에선 이렇게 말해!`, "in")}
     <div class="expression-pair in" style="--d:2">
       <div><span class="label">푸스하</span>${ar(esc(s.fusha.blank), "big")}</div>
@@ -1144,6 +1160,7 @@ function stepCompare(s) {
       <div><span class="label">${DIALECTS[d].name}</span>${ar(esc(s[d].blank), "big")}</div>
     </div>
     <div class="dialogue-preview in" style="--d:3">${dialogueLines(s, d, true, true)}</div>
+    ${UNDERLINE_KEY}
     ${(s.tipsByDialect?.[d] || []).length ? `<div class="compare-notes in" style="--d:4"><p class="label">알아두면 좋은 점</p>
       <ul class="notes">${s.tipsByDialect[d].map(n => `<li>${mixed(n)}</li>`).join("")}</ul></div>` : ""}
     <details class="other"><summary>${others.map(o => DIALECTS[o].name).join("·")} 표현도 보기</summary>${others.map(o => `<p class="label">${DIALECTS[o].name}</p>${ar(wordify(s[o].A))}${ar(wordify(s[o].B))}`).join("")}</details>
@@ -1356,9 +1373,9 @@ function finishLesson() {
     <section class="done-screen">
       ${isDay ? `<p class="num in" style="--d:0">${arNum(dayN)}</p><p class="label numk in" style="--d:1">DAY ${dayN}</p>` : `<p class="num in" style="--d:0">✓</p>`}
       <h2 class="title in" style="--d:2">${isDay ? `${dayN}일차를 마쳤어요` : "복습을 마쳤어요"}</h2>
-      <p class="lead in" style="--d:3">${isDay ? `100일 중 ${p.completedDays.length}일, 300문장 중 ${p.completedDays.length * 3}문장째예요.` : `${lesson.list.length}문장 복습 완료`}</p>
+      <p class="lead in" style="--d:3">${isDay ? `100일 중 ${p.completedDays.length}일, 대화 300개 중 ${p.completedDays.length * 3}개째예요.` : `대화 ${lesson.list.length}개 복습 완료`}</p>
       <div class="done-cats in" style="--d:3"><img src="assets/teachers/kkuku-celebrate.webp" alt="푸스하 선생님 꾸꾸가 축하해요" width="96" height="96"><img src="assets/teachers/akkung-celebrate.webp" alt="암미야 선생님 아꿍이 축하해요" width="96" height="96"></div>
-      ${isDay ? `<p class="lesson-purpose in" style="--d:3">오늘 익힌 문장, 실제 상황에서 꺼내 써 보세요.</p>` : ""}
+      ${isDay ? `<p class="lesson-purpose in" style="--d:3">오늘 익힌 대화, 실제 상황에서 꺼내 써 보세요.</p>` : ""}
       <div class="done-stats in" style="--d:3">
         <div class="xp-stat"><small>경험치</small><b>+${gained}</b></div>
         ${accuracy === null ? "" : `<div class="acc-stat"><small>정확도</small><b>${accuracy}%</b></div>`}
@@ -1430,12 +1447,12 @@ function screenReview() {
   const all = Object.keys(progress().srs).length;
   show(`
     <div class="page-head"><h1>복습</h1><span class="label">${DIALECTS[state.dialect].name}</span></div>
-    <p class="page-description">복습 일정에 따라 문장을 다시 연습해요.</p>
+    <p class="page-description">복습 일정에 따라 대화를 다시 연습해요.</p>
     <div class="review-hero">
       <p class="big in" style="--d:0">${due.length}</p>
-      <p class="in" style="--d:1">${due.length ? "오늘 다시 볼 문장이에요." : "오늘 복습할 문장이 없어요."}</p>
-      <p class="small muted in" style="--d:2">${all ? "헷갈린 문장은 다음 날, 외운 문장은 1·3·7·14·30일 간격으로 다시 나와요." : "세 문장을 배우면 여기에서 복습할 수 있어요."}</p>
-      ${due.length ? `<button class="btn henna in" style="--d:3" id="go">복습 시작 ${ICON.arrow}</button>` : `<button class="btn henna" id="back-to-learning">새로운 문장 배우기 ${ICON.arrow}</button>`}
+      <p class="in" style="--d:1">${due.length ? "오늘 다시 볼 대화예요." : "오늘 복습할 대화가 없어요."}</p>
+      <p class="small muted in" style="--d:2">${all ? "헷갈린 대화는 다음 날, 외운 대화는 1·3·7·14·30일 간격으로 다시 나와요." : "대화 3개를 배우면 여기에서 복습할 수 있어요."}</p>
+      ${due.length ? `<button class="btn henna in" style="--d:3" id="go">복습 시작 ${ICON.arrow}</button>` : `<button class="btn henna" id="back-to-learning">새로운 대화 배우기 ${ICON.arrow}</button>`}
     </div>`, { tab: "review" });
   document.getElementById("back-to-learning")?.addEventListener("click", screenHome);
   document.getElementById("go")?.addEventListener("click", () => startLesson(null, shuffle(due).slice(0, 10), "review"));
@@ -1456,15 +1473,15 @@ function screenRecords() {
     <div class="page-head"><h1>나의 기록</h1><span class="pill">${DIALECTS[d].name}</span></div><p class="page-description">학습 현황과 단원별 완료 기록 · 누적 ${p.xp} XP</p>
     <div class="metrics in" style="--d:0">
       <div><b>${p.completedDays.length}</b><span>/ 100일</span></div>
-      <div><b>${learned}</b><span>배운 문장</span></div>
-      <div><b>${remembered}</b><span>외운 문장</span></div>
+      <div><b>${learned}</b><span>배운 대화</span></div>
+      <div><b>${remembered}</b><span>외운 대화</span></div>
       <div><b>${streak()}</b><span>연속 학습</span></div>
     </div>
     <p class="label section-title in" style="--d:1">단원 별 도장 · ${DATA.units.filter(unitDone).length} / 15</p>
     <div class="seals in" style="--d:2">${DATA.units.map((u) => `<div class="s ${unitDone(u) ? "got" : ""}">${sealSvg(`r${u.unit}`, unitDone(u))}<span>${u.unit}. ${esc(u.name)}</span></div>`).join("")}</div>
-    <p class="label section-title in" style="--d:3">자주 헷갈리는 문장</p>
+    <p class="label section-title in" style="--d:3">자주 헷갈리는 대화</p>
     <div class="in" style="--d:4">
-      ${hard.length ? `<ul class="hard">${hard.map((s) => `<li><p class="ko">${esc(s.ko[s.blankSide])}</p>${ar(esc(s[d][s.blankSide]))}<span class="cnt">헷갈림 ${srs[s.id].hard}번</span></li>`).join("")}</ul>` : `<p class="empty">아직 헷갈린 문장이 없어요.<br><span class="small">연습에서 틀리거나 ‘헷갈려요’를 선택한 문장이 표시돼요.</span></p>`}
+      ${hard.length ? `<ul class="hard">${hard.map((s) => `<li><p class="ko">${esc(s.ko[s.blankSide])}</p>${ar(esc(s[d][s.blankSide]))}<span class="cnt">헷갈림 ${srs[s.id].hard}번</span></li>`).join("")}</ul>` : `<p class="empty">아직 헷갈린 대화가 없어요.<br><span class="small">연습에서 틀리거나 ‘헷갈려요’를 선택한 대화가 표시돼요.</span></p>`}
     </div>`, { tab: "records" });
 }
 
@@ -1492,7 +1509,7 @@ function screenSettings() {
       <p class="backup-status" id="backup-status" role="status" aria-live="polite"></p>
     </div>
     <div class="setting in" style="--d:2">
-      <p class="small muted">푸스하: 아이만 · 이집트: 아슈라프 · 요르단: 야잔 · 사우디: 파이쌀<br>AI 생성 음성(Sawtak) · 직접 듣고 검수 완료. 없는 음성은 준비 중으로 표시해요.<br>문장 300개 · 15단원 · 100일 · 검수 완료</p>
+      <p class="small muted">푸스하: 아이만 · 이집트: 아슈라프 · 요르단: 야잔 · 사우디: 파이쌀<br>AI 생성 음성(Sawtak) · 직접 듣고 검수 완료. 없는 음성은 준비 중으로 표시해요.<br>대화 300개 · 15단원 · 100일 · 검수 완료</p>
     </div>
     <div class="setting"><div class="audio-speed"><label for="audio-speed">음성 재생 속도</label><select id="audio-speed">${RATES.map(value=>`<option value="${value}" ${(state.audioRate || 1) === value ? "selected" : ""}>${value === 1 ? "기본 · 1.0배" : value < 1 ? `느리게 · ${value}배` : `빠르게 · ${value}배`}</option>`).join("")}</select></div></div>
     <div class="setting"><div class="audio-speed"><label for="daily-goal">하루 목표</label><select id="daily-goal">${DAILY_GOALS.map(xp => `<option value="${xp}" ${dailyGoal() === xp ? "selected" : ""}>${xp} XP · 대화 ${xp / XP_PER_SENTENCE}개</option>`).join("")}</select></div></div>

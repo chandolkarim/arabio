@@ -39,7 +39,8 @@ body{background:#e4e7e1}.tabbar{background:#f4f3f1ef;backdrop-filter:blur(12px);
 @media(max-width:520px){.world-hero{height:310px}}
 @media(max-width:360px){.world-masthead{padding:0 18px}.world-picker{margin-left:18px;margin-right:18px}.world-unit{padding-left:20px;padding-right:20px}.world-unit h1{font-size:20px}.world-path{margin:0 12px}.world-day-card{padding:14px 11px}.world-day-card h2{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.world-hero>img,.world-title,.world-node,.world-day-card,.world-route .travelled,.world-node.current svg,.world-node.unlocked>button{animation:none!important}.world-picker:before,.world-hero>img,.world-node>button{transition:none!important}}
-.app[data-screen="home"] + .tabbar{width:min(480px,100%)}
+/* 탭바는 .app 바로 다음 요소가 아니어서 + 선택자가 안 먹었다 → 데스크톱 홈에서 탭바(600px)가 카드(480px)보다 넓었음 (2026-12-04 검토 8번) */
+body:has(.app[data-screen="home"]) .tabbar{width:min(480px,100%)}
 :root{--on-clay:#24352d}
 :root[data-country="egypt"]{--henna:#2f6274;--henna-deep:#1d4352;--ok:#2f6274;--ok-soft:#dde7ea;--clay:#d3a24e;--clay-deep:#94681d;--on-clay:#2a2114}
 :root[data-country="gulf"]{--henna:#1f6b4a;--henna-deep:#134631;--ok:#1f6b4a;--ok-soft:#dcebe1;--clay:#b07a3a;--clay-deep:#7a5121;--on-clay:#fbf6ee}
@@ -54,7 +55,13 @@ body{background:#e4e7e1}.tabbar{background:#f4f3f1ef;backdrop-filter:blur(12px);
 .w:hover,.w.on{background:var(--ok-soft);text-decoration-color:var(--henna)}.w:focus-visible{outline:2px solid var(--henna);outline-offset:2px}
 .wpop{position:absolute;z-index:60;max-width:240px;padding:9px 14px;border-radius:12px;background:var(--ink);color:#f4f3f1;font-size:13px;line-height:1.5;text-align:center;display:grid;gap:2px;box-shadow:0 10px 28px #0003;animation:world-title .18s var(--ease) both;pointer-events:none}
 .wpop b{font:400 24px/1.3 Amiri,serif}
-.word-hint{font-size:13px;margin-top:6px}
+/* 밑줄 범례: 대화 속 밑줄과 같은 모양으로 보여 준다 */
+.underline-key{font-size:12px;line-height:1.6;color:var(--muted);margin-top:10px}
+.underline-key span{color:var(--ink);font-weight:600;text-underline-offset:.4em}
+.underline-key .k-word{text-decoration:underline dotted var(--hair) 2px}
+.underline-key .k-phrase{text-decoration:underline solid var(--clay) 1.5px}
+/* 표현 비교 제목: 사전식 뜻이라 앞에 '뜻'을 붙인다 */
+.expr-title .expr-mean{font:700 13px var(--font);color:var(--muted);letter-spacing:0;margin-right:8px;vertical-align:.25em}
 .w.p{text-decoration-style:solid;text-decoration-color:var(--clay)}
 .wpop{max-width:260px}.wpop .mean{font-weight:700}.wpop .parts{display:grid;gap:1px;margin-top:5px;padding-top:6px;border-top:1px solid #ffffff2e;font-size:11.5px;opacity:.85}
 .wpop .parts bdi{font:15px Amiri,serif;margin-left:4px}
@@ -300,7 +307,10 @@ body{background:#e4e7e1}.tabbar{background:#f4f3f1ef;backdrop-filter:blur(12px);
 .intro-line{font:700 21px/1.5 var(--serif);letter-spacing:-.04em;color:var(--ink2);margin:12px 0 0}
 .intro-line b{color:var(--ink)}
 .intro-dialects{display:flex;justify-content:center;gap:6px;margin:18px 0 0}
-.intro-dialects span{font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--henna);background:color-mix(in srgb,var(--henna) 9%,transparent);border-radius:999px;padding:5px 11px}
+.intro-dialects{gap:0}
+/* 버튼처럼 보이면 눌러 보게 되므로(2026-12-04 검토) 알약 모양을 빼고 그냥 글자로 둔다 */
+.intro-dialects span{font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--henna)}
+.intro-dialects span+span::before{content:"·";margin:0 8px;color:var(--muted)}
 .intro-clean .intro-start{align-self:stretch;margin-top:34px}
 .intro-clean .intro-note{margin-top:14px;font-size:12px}
 .intro-clean .intro-note{word-break:keep-all;text-wrap:balance}
@@ -310,3 +320,10 @@ body{background:#e4e7e1}.tabbar{background:#f4f3f1ef;backdrop-filter:blur(12px);
 .mast-goal .goal-ring circle{stroke:rgb(255 255 255/.35);stroke-width:6}
 .mast-goal .goal-ring .fill{stroke:#f1c66b}
 .mast-goal.met .goal-ring .fill{stroke:#9fe0b4}
+/* 상단 숫자에 글자(연속·하트·오늘)를 붙였으므로 한 줄에 들어가게 줄인다 (2026-12-04 검토 5번) */
+.world-masthead{padding:0 18px;column-gap:8px}
+.world-masthead>span{font-size:11.5px;gap:3px;white-space:nowrap}
+.world-masthead svg{width:14px;height:14px}
+.world-masthead .mast-heart{margin-right:7px;gap:3px}
+.world-masthead .mast-goal{gap:3px}.world-masthead .mast-goal svg{width:15px;height:15px}
+@media(max-width:400px){.world-masthead>b{font-size:20px}}
