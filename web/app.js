@@ -513,6 +513,7 @@ function speak(s, variant, side, button = null) {
 
 const canRecord = typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
 let recorder = null;
+let recordStarting = false; // 마이크 권한을 기다리는 중
 
 function stopRecording() {
   if (recorder?.state === "recording") recorder.stop();
@@ -520,12 +521,21 @@ function stopRecording() {
 
 async function toggleRecording(id, onChange) {
   if (recorder?.state === "recording") { recorder.stop(); return; }
+  if (recordStarting) return; // 권한을 기다리는 사이 다시 누르면 마이크가 두 개 켜지고 하나가 남았다(2026-12-07)
   stopAudio();
+  const activeLesson = lesson;
   let stream;
+  recordStarting = true;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
     notify("마이크를 쓸 수 없어요. 브라우저 설정에서 마이크 권한을 허용해 주세요.");
+    return;
+  } finally {
+    recordStarting = false;
+  }
+  if (lesson !== activeLesson || document.getElementById("mine")?.dataset.sid !== id) {
+    stream.getTracks().forEach(track => track.stop()); // 권한을 기다리는 동안 다른 화면으로 넘어간 경우
     return;
   }
   const chunks = [];
@@ -1052,7 +1062,7 @@ function stepPreview(s) {
     <h2 class="title in" style="--d:1">대화를 먼저 읽고 들어보세요</h2>
     ${teacher("fusha", "smile", lesson.index === 0 && lesson.mode === "lesson" ? "오늘은 푸스하로 아는 표현을 방언으로 바꿔 말하는 연습이에요. 먼저 푸스하로 읽고 들어 볼까요?" : "이번 대화도 먼저 푸스하로 읽고 들어 봐요.", "in")}
     <div class="dialogue-preview in" style="--d:2">${dialogueLines(s, "fusha")}</div>
-    ${UNDERLINE_KEY}
+    ${lesson.index === 0 ? UNDERLINE_KEY : ""}
     <button class="btn henna in" style="--d:3;margin-top:24px" id="go">${DIALECTS[state.dialect].name} 암미야 보기 ${ICON.arrow}</button>`);
   document.getElementById("go").addEventListener("click", next);
 }
@@ -1160,7 +1170,7 @@ function stepCompare(s) {
       <div><span class="label">${DIALECTS[d].name}</span>${ar(esc(s[d].blank), "big")}</div>
     </div>
     <div class="dialogue-preview in" style="--d:3">${dialogueLines(s, d, true, true)}</div>
-    ${UNDERLINE_KEY}
+    ${lesson.index === 0 ? UNDERLINE_KEY : ""}
     ${(s.tipsByDialect?.[d] || []).length ? `<div class="compare-notes in" style="--d:4"><p class="label">알아두면 좋은 점</p>
       <ul class="notes">${s.tipsByDialect[d].map(n => `<li>${mixed(n)}</li>`).join("")}</ul></div>` : ""}
     <details class="other"><summary>${others.map(o => DIALECTS[o].name).join("·")} 표현도 보기</summary>${others.map(o => `<p class="label">${DIALECTS[o].name}</p>${ar(wordify(s[o].A))}${ar(wordify(s[o].B))}`).join("")}</details>
@@ -1303,6 +1313,7 @@ function stepRecall(s) {
       const result = await checkSpeech(s, d);
       if (lesson !== activeLesson) return; // 기다리는 동안 레슨을 나간 경우
       lesson.checks[s.id] = result;
+      if (document.getElementById("mine")?.dataset.sid !== s.id) return; // 기다리는 동안 홈이나 다음 단계로 넘어간 경우(2026-12-07: 오류가 났음)
       if (result.data && !revealed) reveal(); // 채점하면 정답 문장도 함께 보여 준다
       else { renderMine(); suggestRating(); }
     });

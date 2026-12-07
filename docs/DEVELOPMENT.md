@@ -31,7 +31,7 @@ cd web && python3 -m http.server 8765              # http://localhost:8765 에�
 | `web/assets/teachers/` | 고양이 선생님 꾸꾸(푸스하)·아꿍(암미야) 일러스트, 표정 4종(smile·praise·sad·celebrate) |
 | `web/assets/landmarks/` | 메인 배경 사진(출처·라이선스는 앱 하단 ‘사진 출처’) |
 | `web/arabio.css` | 아라비오 디자인 시스템: 크림색·헤나, 중앙 워드마크, 아랍어 타이포그래피, 단원 목록과 조작 모션 |
-| `web/design_drafts.html` | 디자인 시안 페이지 |
+| `docs/design/design_drafts.html` | 디자인 시안 페이지 (배포하지 않음) |
 | `web/audio/` | 대사별 음성. `{id}_{fusha\|egypt\|jordan}_{A\|B}.m4a` (MP3·WAV도 지원) |
 | `make_review.py`, `make_professor_pdf.py` | 검수용 HTML, 교수님 검토용 PDF 생성 |
 

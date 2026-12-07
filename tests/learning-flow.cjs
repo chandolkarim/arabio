@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const timers = [];
-const node = { addEventListener(){}, querySelectorAll(){return []}, style:{setProperty(){}}, classList:{remove(){}}, innerHTML:'' };
+const node = { addEventListener(){}, querySelectorAll(){return []}, style:{setProperty(){}}, classList:{remove(){}}, innerHTML:'', dataset:{} };
 const context = vm.createContext({ console, document:{getElementById:()=>node,addEventListener(){},querySelector(){return null}}, window:{}, localStorage:{getItem(){return null}}, setTimeout:fn=>timers.push(fn), clearTimeout(){}, requestAnimationFrame:fn=>fn() });
 const source = fs.readFileSync('web/app.js','utf8').split('(async function boot()')[0];
 vm.runInContext(source,context);
@@ -57,4 +57,16 @@ for (let day = 1; day <= 100; day++) {
   const bad = run(`lesson.list.flatMap(s => meaningDecoys(s).filter(w => lesson.list.some(t => t.ko[t.blankSide] === w)))`);
   assert.equal(bad.length, 0, `day ${day}`);
 }
-console.log('PASS: phase order, review order, transition guard, atomic completion, repeat progress and SRS scheduling, dialect listening and decoys');
+// 녹음 버튼: 마이크 권한을 기다리는 사이 두 번 눌러도 마이크는 한 번만 켜고, 그사이 화면을 떠났으면 바로 끈다 (2026-12-07)
+(async () => {
+  const pending = []; let stopped = 0;
+  context.__pending = pending;
+  run('startLesson(1); navigator = {mediaDevices:{getUserMedia:()=>new Promise(r=>__pending.push(r))}};');
+  run('toggleRecording("001", ()=>{}); toggleRecording("001", ()=>{});');
+  assert.equal(pending.length, 1, 'double tap must ask for the microphone once');
+  pending[0]({ getTracks: () => [{ stop() { stopped++; } }] });
+  await new Promise(r => setImmediate(r));
+  assert.equal(stopped, 1, 'microphone opened after leaving the speaking screen must be turned off');
+  assert.equal(run('recorder'), null);
+  console.log('PASS: phase order, review order, transition guard, atomic completion, repeat progress and SRS scheduling, dialect listening and decoys, single microphone');
+})().catch(error => { console.error(error); process.exitCode = 1; });
